@@ -2,7 +2,7 @@
   "name": "@ttab/elephant-ui",
   "description": "UI package created around Shadcn/ui, primarily for the Elephant project.",
   "private": false,
-  "version": "2.1.1",
+  "version": "2.2.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/ttab/elephant-ui"
@@ -62,7 +62,6 @@
     "react-dom": "^19.2.8",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.7.0",
-    "tailwindcss-animate": "^1.0.7",
     "vaul": "^1.1.2"
   },
   "devDependencies": {
@@ -71,13 +70,13 @@
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.8",
-    "@types/node": "^24.3.1",
+    "@types/node": "^24.10.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
     "@types/react-syntax-highlighter": "^15.5.13",
     "@vitejs/plugin-react": "^6.2.1",
-    "@vitest/coverage-v8": "^4.1.11",
-    "eslint": "^9.34.0",
+    "@vitest/coverage-v8": "^5.1.0",
+    "eslint": "^9.39.2",
     "jsdom": "^30.1.3",
     "react-syntax-highlighter": "^16.1.2",
     "tailwindcss": "^4.2.1",
@@ -86,6 +85,6 @@
     "vite": "^8.3.6",
     "vite-plugin-dts": "^5.1.2",
     "vite-plugin-static-copy": "^4.1.0",
-    "vitest": "^4.1.11"
+    "vitest": "^5.1.0"
   }
 }

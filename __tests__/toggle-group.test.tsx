@@ -33,17 +33,12 @@ describe('ToggleGroup', () => {
   })
 
   it('regression: type prop translates to Base UI multiple flag', () => {
-    // Locks: elephant-ui's ToggleGroup wrapper translates Radix-style
-    // type='single'|'multiple' to Base UI's `multiple` boolean. If this
-    // shim is removed, consumers passing `type='multiple'` get a TS error
-    // because Base UI doesn't have a `type` prop.
     const { container } = render(
       <ToggleGroup type='multiple'>
         <ToggleGroupItem value='bold' aria-label='bold'>B</ToggleGroupItem>
       </ToggleGroup>
     )
 
-    // Base UI sets data-multiple on the group root when multiple is true.
     expect(container.querySelector('[data-multiple]')).not.toBeNull()
   })
 
@@ -55,9 +50,7 @@ describe('ToggleGroup', () => {
     )
 
     const item = screen.getByRole('button', { name: 'bold' })
-    // outline variant produces border class on items.
     expect(item).toHaveClass('border')
-    // size=sm produces h-9 on items.
     expect(item).toHaveClass('h-9')
   })
 })

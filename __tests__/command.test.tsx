@@ -67,7 +67,6 @@ describe('Command', () => {
       const input = screen.getByPlaceholderText('search')
       input.focus()
 
-      // CMDK selects first item by default.
       await user.keyboard('{ArrowDown}')
       const banana = screen.getByText('Banana').closest('[cmdk-item]')
       expect(banana).toHaveAttribute('aria-selected', 'true')
@@ -85,7 +84,6 @@ describe('Command', () => {
       const input = screen.getByPlaceholderText('search')
       input.focus()
 
-      // Default highlight is first item (Apple).
       await user.keyboard('{Enter}')
 
       expect(handleSelect).toHaveBeenCalled()
@@ -138,23 +136,14 @@ describe('Command', () => {
   })
 
   describe('regression: data-selected highlight styling (#2)', () => {
-    // Locks: the CommandItem className had `data-[selected='true']:bg-accent`
-    // with escaped quotes, which compiled to selector [data-selected="'true'"]
-    // that never matched cmdk's bare data-selected="true" attribute. The
-    // highlighted item received no visible background. Fixed: bare
-    // data-[selected=true]. This test asserts the resolved className contains
-    // the bare-true variant.
-    it('CommandItem className uses bare data-[selected=true] variant', () => {
+    it('CommandItem uses bare data-[selected=true], as quoted true never matches cmdk', () => {
       renderBasic()
 
       const item = screen.getByText('Apple').closest('[cmdk-item]')
       expect(item).not.toBeNull()
-      // Real DOM attribute set by cmdk should be a bare "true" string.
       const highlighted = item?.getAttribute('aria-selected')
       expect(highlighted).toBe('true')
 
-      // The applied className must include the bare data-[selected=true]
-      // variant (not the escaped-quotes version that quietly never matched).
       expect(item?.className).toMatch(/data-\[selected=true\]:bg-accent/)
       expect(item?.className).not.toMatch(/data-\[selected='true'\]/)
     })

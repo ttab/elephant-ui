@@ -26,7 +26,6 @@ describe('Label', () => {
 
     await user.click(screen.getByText('Email'))
 
-    // Clicking the label focuses the associated input.
     expect(document.activeElement?.id).toBe('email-input')
   })
 

@@ -1,5 +1,5 @@
 import { defineConfig, mergeConfig } from 'vitest/config'
-import viteConfig from './vite.config'
+import viteConfig from './vite.config.ts'
 
 export default mergeConfig(
   viteConfig,
@@ -11,7 +11,8 @@ export default mergeConfig(
       css: true,
       include: ['__tests__/**/*.test.{ts,tsx}', 'src/**/*.test.{ts,tsx}'],
       testTimeout: 10000,
-      hookTimeout: 10000
+      hookTimeout: 10000,
+      taskTitleValueFormatTruncate: 0
     }
   })
 )

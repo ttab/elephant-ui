@@ -85,9 +85,7 @@ describe('Popover', () => {
   })
 
   describe('regression: reopen after Escape', () => {
-    // Locks: Popover must remount cleanly after Escape-close so consumers don't
-    // hit aria-hidden / cleanup leaks that block subsequent opens.
-    it('can be reopened after closing with Escape', async () => {
+    it('can be reopened after Escape, leaving no aria-hidden behind', async () => {
       const user = userEvent.setup()
       renderBasic()
 
@@ -106,19 +104,13 @@ describe('Popover', () => {
   })
 
   describe('regression: className routing to Positioner (#8)', () => {
-    // Locks: PopoverContent className must reach the Positioner so consumer
-    // overrides like `z-100` win against in-app stacking. The Popup is static
-    // inside the Positioner; z-utilities on a static element have no effect.
-    it('className lands on the Positioner element', async () => {
+    it('className lands on the Positioner, where z-index utilities take effect', async () => {
       const user = userEvent.setup()
       renderBasic({ className: 'unit-test-marker' })
 
       await user.click(screen.getByRole('button', { name: 'open' }))
 
-      // Find the popup, then walk to its parent Positioner (the element Base UI
-      // sets data-side / data-align on).
       const popup = await screen.findByText('popover body')
-      // Popup is inside Positioner; Positioner carries data-side.
       const positioner = popup.closest('[data-side]')
       expect(positioner).not.toBeNull()
       expect(positioner?.className).toMatch(/unit-test-marker/)
@@ -126,9 +118,6 @@ describe('Popover', () => {
   })
 
   describe('regression: allowPropagationForKeys', () => {
-    // Locks: consumer-supplied keys must propagate up from the popup so parent
-    // listeners can react (e.g. Tab in a wrapping focus manager). Non-listed
-    // keys remain stopped.
     it('lets listed keys bubble while stopping others', async () => {
       const user = userEvent.setup()
       const parentKeyDown = vi.fn()

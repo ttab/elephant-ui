@@ -38,12 +38,27 @@ const collectSelectItemLabels = (
   })
 }
 
-const Select = ({ value, defaultValue, onValueChange, children, items, ...props }: SelectProps) => {
+const Select = ({
+  value, defaultValue, onValueChange, children, items,
+  open, defaultOpen, onOpenChange, disabled, ...props
+}: SelectProps) => {
+  const [internalOpen, setInternalOpen] = React.useState(defaultOpen ?? false)
+  const isOpen = (open ?? internalOpen) && !disabled
+
+  const handleOpenChange = React.useCallback<NonNullable<SelectProps['onOpenChange']>>(
+    (next, details) => {
+      setInternalOpen(next)
+      onOpenChange?.(next, details)
+    },
+    [onOpenChange]
+  )
+
   const translatedHandler = React.useMemo(() => {
     if (!onValueChange) {
       return undefined
     }
-    return (next: unknown) => onValueChange(String(next))
+    // Values are strings; Base UI clears with null when the value leaves the item list
+    return (next: unknown) => onValueChange(typeof next === 'string' ? next : '')
   }, [onValueChange])
 
   // Consumer-provided `items` wins; otherwise derive from <SelectItem> children.
@@ -59,6 +74,9 @@ const Select = ({ value, defaultValue, onValueChange, children, items, ...props 
   return (
     <SelectPrimitive.Root
       items={derivedItems}
+      open={isOpen}
+      onOpenChange={handleOpenChange}
+      disabled={disabled}
       {...(value !== undefined && { value })}
       {...(defaultValue !== undefined && { defaultValue })}
       {...(translatedHandler && { onValueChange: translatedHandler })}

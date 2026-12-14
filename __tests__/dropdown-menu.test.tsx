@@ -59,8 +59,6 @@ describe('DropdownMenu', () => {
   })
 
   describe('regression: DropdownMenuItem onClick (#1)', () => {
-    // Locks the single biggest migration bug: Radix's onSelect was renamed to
-    // onClick in Base UI. If a future port silently swaps it back, this fails.
     it('fires onClick when activated by mouse', async () => {
       const user = userEvent.setup()
       const { handleClick } = renderBasic()
@@ -78,7 +76,6 @@ describe('DropdownMenu', () => {
 
       await user.click(screen.getByRole('button', { name: 'open' }))
       await screen.findByText('profile')
-      // First arrow-down highlights the first item.
       await user.keyboard('{ArrowDown}')
       await user.keyboard('{Enter}')
 
@@ -267,7 +264,6 @@ describe('DropdownMenu', () => {
 
       await user.click(screen.getByRole('button', { name: 'open' }))
       await screen.findByText('more')
-      // Open submenu via ArrowRight on highlighted SubmenuTrigger.
       await user.keyboard('{ArrowDown}')
       await user.keyboard('{ArrowRight}')
 

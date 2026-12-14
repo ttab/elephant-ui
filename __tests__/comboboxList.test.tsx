@@ -25,8 +25,6 @@ describe('ComboBoxList (direct)', () => {
       />
     )
 
-    // CommandEmpty only shows after a search; in CMDK it's hidden until empty filter result.
-    // Force it by typing in input.
     expect(screen.getByText('Searching...')).toBeInTheDocument()
   })
 
@@ -102,15 +100,12 @@ describe('ComboBoxList (direct)', () => {
       />
     )
 
-    // color swatch via class
     expect(document.querySelector('.bg-red-500')).not.toBeNull()
-    // icon rendered (lucide Check renders an svg)
     expect(document.querySelector('svg.lucide-check')).not.toBeNull()
-    // avatar
     expect(screen.getByTestId('avatar-c')).toBeInTheDocument()
   })
 
-  it('renders the checked icon when an option is in selectedOptions', () => {
+  it('marks only the options in selectedOptions as checked, and ticks them', () => {
     render(
       <ComboBoxList
         options={baseOptions}
@@ -121,8 +116,11 @@ describe('ComboBoxList (direct)', () => {
       />
     )
 
-    // SquareCheckIcon (check-square icon from lucide) renders for the selected option only
-    expect(document.querySelectorAll('svg.lucide-square-check').length).toBeGreaterThanOrEqual(1)
+    const checked = screen.getAllByRole('option', { checked: true })
+    expect(checked).toHaveLength(1)
+    expect(checked[0]).toHaveTextContent('Apple')
+    expect(checked[0].querySelector('svg.lucide-square-check')).not.toBeNull()
+    expect(document.querySelectorAll('svg.lucide-square-check')).toHaveLength(1)
   })
 
   it('renders no items when search matches none of the keywords (filter returns 0)', async () => {
@@ -163,7 +161,6 @@ describe('ComboBoxList (direct)', () => {
     input.focus()
     await user.keyboard('a')
 
-    // setOptions is never called when fetchAsyncData is undefined.
     expect(setOptions).not.toHaveBeenCalled()
   })
 
@@ -181,10 +178,11 @@ describe('ComboBoxList (direct)', () => {
 
     await screen.findByText('Apple')
     const checkboxDiv = document.querySelector('[data-ischeckbox]') as HTMLElement
+    vi.useFakeTimers()
     fireEvent.mouseUp(checkboxDiv, { target: checkboxDiv })
 
-    // Give the setTimeout a tick — it should NOT have called setOpen(false).
-    await new Promise((r) => setTimeout(r, 10))
+    vi.runOnlyPendingTimers()
+    vi.useRealTimers()
     expect(setOpen).not.toHaveBeenCalled()
   })
 
@@ -202,10 +200,8 @@ describe('ComboBoxList (direct)', () => {
 
     const item = await screen.findByText('Apple')
     const cmdkItem = item.closest('[cmdk-item]')!
-    // Fire mouseUp on a div inside the item that isn't a checkbox.
     fireEvent.mouseUp(cmdkItem, { target: cmdkItem })
 
-    // setTimeout-wrapped close
     await waitFor(() => {
       expect(setOpen).toHaveBeenCalledWith(false)
     })
@@ -270,7 +266,6 @@ describe('ComboBoxList (direct)', () => {
       input.focus()
       await user.type(input, 'ab')
 
-      // Below minSearchChars (2 < 3) → setOptions called with []
       expect(setOptions).toHaveBeenCalledWith([])
     })
 

@@ -25,8 +25,6 @@ describe('ScrollArea', () => {
   })
 
   it('renders without throwing on a deep tree', () => {
-    // ScrollArea visual scrollbar behavior is jsdom-untestable (no real layout).
-    // Smoke check: deep content renders inside the viewport.
     render(
       <ScrollArea>
         <div>
@@ -53,8 +51,6 @@ describe('ScrollArea', () => {
       </ScrollArea>
     )
 
-    // At least one scrollbar element should be in the DOM after orientation
-    // prop is passed. We don't assert on jsdom-specific rendered geometry.
     expect(container.firstChild).not.toBeNull()
   })
 })

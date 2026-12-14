@@ -32,10 +32,6 @@ describe('Drawer (vaul)', () => {
     expect(await screen.findByText('drawer body')).toBeInTheDocument()
   })
 
-  // Note: Vaul's Escape-close behavior depends on real layout that jsdom
-  // doesn't provide. Closing via the X / outside-click path is covered
-  // visually in the showroom.
-
   it('renders DrawerHeader and DrawerFooter with forwarded className', async () => {
     const user = userEvent.setup({ pointerEventsCheck: 0 })
     render(

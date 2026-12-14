@@ -40,11 +40,6 @@ describe('Select', () => {
       expect(screen.getByText('Dark')).toBeInTheDocument()
       expect(screen.getByText('System')).toBeInTheDocument()
     })
-
-    // Note: Select Escape-close behavior is covered indirectly by
-    // popover.test.tsx and dropdown-menu.test.tsx. Asserting it here under
-    // suite-level parallel load was flaky because Base UI's close transition
-    // can stretch past 5s in jsdom when CPU is contended.
   })
 
   describe('selection', () => {
@@ -90,9 +85,6 @@ describe('Select', () => {
   })
 
   describe('trigger label rendering', () => {
-    // Locks: Base UI's Select.Value renders the raw `value` by default. The
-    // wrapper must surface the SelectItem's children (label) in the trigger
-    // for parity with the Radix API consumers expect.
     it('renders the selected item\'s label (not its value) in the trigger', async () => {
       const user = userEvent.setup({ pointerEventsCheck: 0 })
       render(
@@ -115,12 +107,7 @@ describe('Select', () => {
       expect(trigger).not.toHaveTextContent('graphic-value')
     })
 
-    // Locks: With a seeded defaultValue/value, the trigger must render the
-    // matching item's label on first paint, BEFORE the user opens the popup.
-    // Base UI's SelectPortal is null while closed, so items never mount and
-    // can't register their labels via useEffect. The wrapper must populate
-    // the label map by walking children statically at render time.
-    it('shows the label for defaultValue on initial render (before opening)', () => {
+    it('shows the label for defaultValue before opening, while no item has mounted', () => {
       render(
         <Select defaultValue='graphic-value'>
           <SelectTrigger>
@@ -158,10 +145,6 @@ describe('Select', () => {
   })
 
   describe('regression: onValueChange signature & controlled value (#10)', () => {
-    // Locks: elephant-ui's Select wrapper translates Base UI's
-    // (value, eventDetails) -> Radix-style (value) and stringifies the value.
-    // If this translation is removed in a future port, consumers' string-only
-    // handlers receive (value, undefined) and TypeScript complains.
     it('onValueChange receives a single string argument', async () => {
       const user = userEvent.setup({ pointerEventsCheck: 0 })
       const handleValueChange = vi.fn()
@@ -173,7 +156,6 @@ describe('Select', () => {
 
       expect(handleValueChange).toHaveBeenCalled()
       const args = handleValueChange.mock.calls[0]
-      // Radix-style: a single string argument.
       expect(args.length).toBe(1)
       expect(typeof args[0]).toBe('string')
       expect(args[0]).toBe('system')
@@ -209,6 +191,38 @@ describe('Select', () => {
       const dark = items.find((el) => el.textContent?.includes('Dark'))
       expect(dark).toBeDefined()
       expect(dark).toHaveAttribute('data-selected')
+    })
+  })
+
+  describe('regression: cleared value (ELELOG-1420)', () => {
+    // Base UI clears with null when the value leaves the item list; the
+    // wrapper must not stringify that into "null".
+    it('passes an empty string when the value drops out of the items', async () => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 })
+      const handleValueChange = vi.fn()
+      const renderWith = (items: string[]) => (
+        <Select value='a' onValueChange={handleValueChange}>
+          <SelectTrigger>
+            <SelectValue placeholder='Pick' />
+          </SelectTrigger>
+          <SelectContent>
+            {items.map((item) => (
+              <SelectItem value={item} key={item}>{item}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )
+
+      const { rerender } = render(renderWith(['a', 'b']))
+      await user.click(screen.getByRole('combobox'))
+      await screen.findAllByRole('option')
+
+      rerender(renderWith(['c', 'd']))
+
+      await vi.waitFor(() => {
+        expect(handleValueChange).toHaveBeenCalledWith('')
+      })
+      expect(handleValueChange).not.toHaveBeenCalledWith('null')
     })
   })
 })

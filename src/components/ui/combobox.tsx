@@ -33,15 +33,19 @@ interface ComboBoxBaseProps extends React.PropsWithChildren {
   placeholder?: string
   validation?: boolean
   selectedOptions: DefaultValueOption[]
-  onSelect: (option: DefaultValueOption) => void
+  /** Return false when the pick was not applied, so the list keeps showing the current selection. */
+  onSelect: (option: DefaultValueOption) => void | boolean
   className?: string
   variant?: 'link' | 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | null | undefined
   closeOnSelect?: boolean
   max?: number
+  /** Selecting the current option again keeps it selected, for a field that must hold a value. */
+  keepOnReselect?: boolean
   sortOrder?: SortableKeys
   modal?: boolean
   minSearchChars?: number
   translationStrings?: ComboboxTranslations
+  disabled?: boolean
 }
 
 interface ComboBoxControlledProps extends ComboBoxBaseProps {
@@ -84,11 +88,13 @@ export function ComboBox({
   closeOnSelect = false,
   sortOrder,
   max,
+  keepOnReselect = false,
   modal = false,
   fetch,
   fetchDebounce,
   minSearchChars,
-  translationStrings
+  translationStrings,
+  disabled = false
 }: ComboBoxProps): React.JSX.Element {
   const [selected, setSelectedOptions] = useState<DefaultValueOption[]>(selectedOptions)
 
@@ -97,6 +103,14 @@ export function ComboBox({
   }, [selectedOptions])
 
   const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    if (disabled && open) {
+      onOpenChange?.(false)
+      setOpen(false)
+    }
+  }, [disabled, open, onOpenChange])
+
   const [_options, setOptions] = useState(options || [])
   const [loadingAsync, setloadingAsync] = useState(false)
   const isDesktop = useMediaQuery('(min-width: 768px)')
@@ -119,6 +133,10 @@ export function ComboBox({
   }
 
   const handleOpenChange = (isOpen: boolean): void => {
+    if (disabled && isOpen) {
+      return
+    }
+
     if (isOpen && options) {
       const sortedOptions = sortOrder
         ? options.sort((a, b) =>
@@ -141,21 +159,23 @@ export function ComboBox({
   const handleSelect = (clickedOption: DefaultValueOption): void => {
     const clickedIsAlreadySelected = selected.find((selOption) => selOption.value === clickedOption.value)
 
+    let next: DefaultValueOption[] | undefined
     if (clickedIsAlreadySelected) {
-      setSelectedOptions(selected.filter((selOption) => selOption.label !== clickedOption.label))
-    }
-
-    if (!clickedIsAlreadySelected) {
-      if (maxSelectedValues === 1) {
-        setSelectedOptions([clickedOption])
-      } else if (!maxSelectedValues || selected.length < maxSelectedValues) {
-        setSelectedOptions([...selected, clickedOption])
-      } else {
-        return
+      if (!keepOnReselect) {
+        next = selected.filter((selOption) => selOption.label !== clickedOption.label)
       }
+    } else if (maxSelectedValues === 1) {
+      next = [clickedOption]
+    } else if (!maxSelectedValues || selected.length < maxSelectedValues) {
+      next = [...selected, clickedOption]
+    } else {
+      return
     }
 
-    onSelect(clickedOption)
+    // A refused pick changes nothing upstream, so nothing would re-render the list back.
+    if (onSelect(clickedOption) !== false && next) {
+      setSelectedOptions(next)
+    }
 
     if (maxSelectedValues === 1) {
       setOpen(false)
@@ -182,10 +202,11 @@ export function ComboBox({
               size={size}
               autoFocus={autoFocus}
               variant={variant || 'outline'}
+              disabled={disabled}
               data-ele-placeholder={children || triggerLabel ? undefined : 'true'}
               data-ele-validation={validation ? 'true' : undefined}
               className={cn(
-                'w-fit font-sans font-normal whitespace-nowrap p-2',
+                'w-fit max-w-full min-w-0 font-sans font-normal whitespace-nowrap p-2',
                 autoFocus && focusRing,
                 className
               )}
@@ -196,10 +217,11 @@ export function ComboBox({
               }}
             >
               {children || (triggerLabel
-                ? <span className='truncate'>{triggerLabel}</span>
+                ? <span className='truncate' title={triggerLabel}>{triggerLabel}</span>
                 : (
                     <span
                       className='text-muted-foreground truncate'
+                      title={placeholder || undefined}
                       data-ele-placeholder='true'
                       data-ele-validation={validation ? 'true' : undefined}
                     >
@@ -249,13 +271,19 @@ export function ComboBox({
       <DrawerTrigger asChild>
         <Button
           variant='outline'
+          disabled={disabled}
           autoFocus={autoFocus}
           className={cn(
-            'justify-start px-2 font-sans font-normal whitespace-nowrap text-ellipsis',
-            autoFocus && focusRing
+            'justify-start max-w-full min-w-0 px-2 font-sans font-normal whitespace-nowrap',
+            autoFocus && focusRing,
+            className
           )}
         >
-          {children || (triggerLabel ? <>{triggerLabel}</> : <>{placeholder}</>)}
+          {children || (
+            <span className='truncate' title={triggerLabel || placeholder || undefined}>
+              {triggerLabel || placeholder}
+            </span>
+          )}
         </Button>
       </DrawerTrigger>
       {/* The drawer has no height cap of its own; held below its `mt-24` so the list scrolls */}

@@ -20,8 +20,7 @@ describe('PopoverDrawer', () => {
     setViewport(originalInnerWidth)
   })
 
-  // Default jsdom innerWidth is 1024 >= 768, so the Popover branch renders.
-  it('renders trigger label on desktop', () => {
+  it('renders trigger label on desktop at the default 1024px jsdom width', () => {
     const setOpen = vi.fn()
     render(
       <PopoverDrawer triggerLabel='Pick' setOpen={setOpen} open={false}>
@@ -60,13 +59,11 @@ describe('PopoverDrawer', () => {
     )
 
     const trigger = screen.getByRole('button', { name: /Pick/ })
-    // Enter on the trigger should not bubble up
     const enterEvent = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
     const stopPropagation = vi.spyOn(enterEvent, 'stopPropagation')
     trigger.dispatchEvent(enterEvent)
     expect(stopPropagation).toHaveBeenCalled()
 
-    // Escape on the trigger should NOT stop propagation
     const escEvent = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
     const escStop = vi.spyOn(escEvent, 'stopPropagation')
     trigger.dispatchEvent(escEvent)
@@ -98,7 +95,6 @@ describe('PopoverDrawer', () => {
     await user.click(screen.getByRole('button', { name: /Pick/ }))
     const panel = await screen.findByText('panel body')
 
-    // Fire a non-Escape key (false branch) first, then Escape (true branch).
     fireEvent.keyDown(panel, { key: 'a' })
     fireEvent.keyDown(panel, { key: 'Escape' })
 
@@ -115,7 +111,6 @@ describe('PopoverDrawer', () => {
       </PopoverDrawer>
     )
 
-    // Drawer trigger renders the label too; assert the button exists with mobile class
     const trigger = screen.getByRole('button', { name: /Pick/ })
     expect(trigger.className).toMatch(/justify-start/)
   })
@@ -131,7 +126,6 @@ describe('PopoverDrawer', () => {
     )
 
     const trigger = screen.getByRole('button', { name: /Pick/ })
-    // Fire both branches: non-Escape (stop propagation) and Escape (do not).
     fireEvent.keyDown(trigger, { key: 'Enter' })
     fireEvent.keyDown(trigger, { key: 'Escape' })
     expect(trigger).toBeInTheDocument()

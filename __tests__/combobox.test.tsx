@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { ComboBox } from '@/components/ui/combobox'
@@ -26,7 +26,6 @@ describe('ComboBox', () => {
 
       await user.click(screen.getByRole('button', { name: /pick/ }))
 
-      // CommandInput placeholder + first item visible
       expect(await screen.findByText('Apple')).toBeInTheDocument()
     })
   })
@@ -86,10 +85,7 @@ describe('ComboBox', () => {
       expect(screen.queryByText('Apple')).not.toBeInTheDocument()
     })
 
-    // Locks: focus taken on mount is not `:focus-visible` to a browser that
-    // saw the mouse, so the ring `buttonVariants` gives the trigger never
-    // paints and the trigger looks unfocused. Dropping this ring is the bug.
-    it('rings the trigger on plain focus, not only focus-visible', () => {
+    it('rings the trigger on plain focus, since mount focus is not focus-visible', () => {
       render(
         <ComboBox
           autoFocus
@@ -119,11 +115,7 @@ describe('ComboBox', () => {
   })
 
   describe('regression: focus lands on CommandInput after open (#4)', () => {
-    // Locks: Base UI's FloatingFocusManager runs on a microtask after mount.
-    // ComboBoxList focuses the CommandInput via useEffect + rAF + ref so arrow
-    // keys reach CMDK's keyboard listener. If this is removed, arrow keys
-    // fire on the trigger button instead and never reach CMDK.
-    it('focuses the search input after open', async () => {
+    it('focuses the search input after open, so arrow keys reach cmdk', async () => {
       const user = userEvent.setup({ pointerEventsCheck: 0 })
       render(
         <ComboBox
@@ -145,10 +137,6 @@ describe('ComboBox', () => {
   })
 
   describe('regression: Enter on trigger does not race with stickIfOpen (#5)', () => {
-    // Locks: previously the consumer wrapper called setOpen(true) on Enter,
-    // which raced with Base UI's stickIfOpen click-toggle and closed the
-    // popover immediately. Enter on the focused trigger must leave the
-    // popover open via Base UI's native click→toggle path alone.
     it('Enter on trigger button opens the popover and keeps it open', async () => {
       const user = userEvent.setup({ pointerEventsCheck: 0 })
       render(
@@ -164,8 +152,41 @@ describe('ComboBox', () => {
       trigger.focus()
       await user.keyboard('{Enter}')
 
-      // Items render after open. If the toggle race fires, we see no items.
       expect(await screen.findByText('Apple')).toBeInTheDocument()
+    })
+  })
+
+  describe('long labels', () => {
+    const longLabel = 'Centralförbundet för alkohol- och narkotikaupplysning (CAN)'
+
+    it('lets the trigger shrink and shows the full selected label on hover', () => {
+      render(
+        <ComboBox
+          options={[{ value: 'can', label: longLabel }]}
+          selectedOptions={[{ value: 'can', label: longLabel }]}
+          onSelect={() => {}}
+        />
+      )
+
+      const trigger = screen.getByRole('button', { name: longLabel })
+      expect(trigger).toHaveClass('max-w-full', 'min-w-0')
+
+      const label = screen.getByText(longLabel)
+      expect(label).toHaveClass('truncate')
+      expect(label).toHaveAttribute('title', longLabel)
+    })
+
+    it('shows the full placeholder on hover', () => {
+      render(
+        <ComboBox
+          options={options}
+          selectedOptions={[]}
+          onSelect={() => {}}
+          placeholder={longLabel}
+        />
+      )
+
+      expect(screen.getByText(longLabel)).toHaveAttribute('title', longLabel)
     })
   })
 
@@ -203,18 +224,129 @@ describe('ComboBox', () => {
         />
       )
 
-      // Trigger shows the selected label
       await user.click(screen.getByRole('button', { name: /Apple/ }))
-      // Wait until the list is open, then click the Apple list item (not the trigger).
       await screen.findByText('Banana')
       const appleItems = Array.from(document.querySelectorAll('[cmdk-item]'))
         .filter((el) => el.textContent?.includes('Apple'))
       await user.click(appleItems[0])
 
-      // onSelect is called with the toggled option (parent decides what to do)
       expect(handleSelect).toHaveBeenCalledWith(
         expect.objectContaining({ value: 'apple' })
       )
+    })
+
+    it('unticks a reselected option without keepOnReselect', async () => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 })
+      render(
+        <ComboBox
+          options={options}
+          selectedOptions={[{ value: 'apple', label: 'Apple' }]}
+          onSelect={() => {}}
+          placeholder='pick'
+        />
+      )
+
+      await user.click(screen.getByRole('button', { name: /Apple/ }))
+      await user.click(await screen.findByRole('option', { name: /Apple/ }))
+      await waitFor(() => expect(screen.queryAllByRole('option')).toHaveLength(0))
+      await user.click(screen.getByRole('button', { name: /pick/ }))
+
+      expect(await screen.findByRole('option', { name: /Apple/ }))
+        .toHaveAttribute('aria-checked', 'false')
+    })
+
+    it('exposes the selected option as checked and the others as not', async () => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 })
+      render(
+        <ComboBox
+          options={options}
+          selectedOptions={[{ value: 'banana', label: 'Banana' }]}
+          onSelect={() => {}}
+          placeholder='pick'
+        />
+      )
+
+      await user.click(screen.getByRole('button', { name: /Banana/ }))
+
+      expect(await screen.findByRole('option', { name: /Banana/, checked: true }))
+        .toBeInTheDocument()
+      expect(screen.getByRole('option', { name: /Apple/ })).toHaveAttribute('aria-checked', 'false')
+    })
+
+    it('with keepOnReselect, a reselected option stays ticked and fires onSelect', async () => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 })
+      const handleSelect = vi.fn()
+      render(
+        <ComboBox
+          options={options}
+          selectedOptions={[{ value: 'apple', label: 'Apple' }]}
+          onSelect={handleSelect}
+          placeholder='pick'
+          max={1}
+          keepOnReselect
+        />
+      )
+
+      await user.click(screen.getByRole('button', { name: /Apple/ }))
+      await user.click(await screen.findByRole('option', { name: /Apple/ }))
+      await waitFor(() => expect(screen.queryAllByRole('option')).toHaveLength(0))
+
+      expect(handleSelect).toHaveBeenCalledWith(expect.objectContaining({ value: 'apple' }))
+      expect(screen.getByRole('button', { name: /Apple/ })).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: /Apple/ }))
+      expect(await screen.findByRole('option', { name: /Apple/, checked: true }))
+        .toBeInTheDocument()
+    })
+
+    it('with keepOnReselect, the kept option survives a memoized selectedOptions', async () => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 })
+      const selected = [{ value: 'apple', label: 'Apple' }]
+      const { rerender } = render(
+        <ComboBox
+          options={options}
+          selectedOptions={selected}
+          onSelect={() => {}}
+          placeholder='pick'
+          max={1}
+          keepOnReselect
+        />
+      )
+
+      await user.click(screen.getByRole('button', { name: /Apple/ }))
+      await user.click(await screen.findByRole('option', { name: /Apple/ }))
+      rerender(
+        <ComboBox
+          options={options}
+          selectedOptions={selected}
+          onSelect={() => {}}
+          placeholder='pick'
+          max={1}
+          keepOnReselect
+        />
+      )
+
+      expect(screen.getByRole('button', { name: /Apple/ })).toBeInTheDocument()
+    })
+
+    it('with keepOnReselect, selecting another option still replaces the selection', async () => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 })
+      const handleSelect = vi.fn()
+      render(
+        <ComboBox
+          options={options}
+          selectedOptions={[{ value: 'apple', label: 'Apple' }]}
+          onSelect={handleSelect}
+          placeholder='pick'
+          max={1}
+          keepOnReselect
+        />
+      )
+
+      await user.click(screen.getByRole('button', { name: /Apple/ }))
+      await user.click(await screen.findByRole('option', { name: /Cherry/ }))
+
+      expect(handleSelect).toHaveBeenCalledWith(expect.objectContaining({ value: 'cherry' }))
+      expect(screen.getByRole('button', { name: /Cherry/ })).toBeInTheDocument()
     })
 
     it('renders multi-select trigger label as "<first> +N" when more than one is selected', () => {
@@ -271,10 +403,53 @@ describe('ComboBox', () => {
       )
 
       await user.click(screen.getByRole('button', { name: /Apple/ }))
-      // Cherry would be the 3rd; component returns early before calling onSelect.
       await user.click(await screen.findByText('Cherry'))
 
       expect(handleSelect).not.toHaveBeenCalled()
+    })
+
+    it('keeps the current selection when onSelect returns false', async () => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 })
+      render(
+        <ComboBox
+          options={options}
+          selectedOptions={[{ value: 'apple', label: 'Apple' }]}
+          onSelect={() => false}
+          placeholder='pick'
+          max={1}
+        />
+      )
+
+      await user.click(screen.getByRole('button', { name: /Apple/ }))
+      await user.click(await screen.findByRole('option', { name: /Cherry/ }))
+      await waitFor(() => expect(screen.queryAllByRole('option')).toHaveLength(0))
+
+      expect(screen.getByRole('button', { name: /Apple/ })).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: /Apple/ }))
+      expect(await screen.findByRole('option', { name: /Apple/, checked: true }))
+        .toBeInTheDocument()
+      expect(screen.getByRole('option', { name: /Cherry/ })).toHaveAttribute('aria-checked', 'false')
+    })
+
+    it('keeps a multi-select unchanged when onSelect returns false', async () => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 })
+      render(
+        <ComboBox
+          options={options}
+          selectedOptions={[{ value: 'apple', label: 'Apple' }]}
+          onSelect={() => false}
+          placeholder='pick'
+        />
+      )
+
+      await user.click(screen.getByRole('button', { name: /Apple/ }))
+      await user.click(await screen.findByRole('option', { name: /Banana/ }))
+      await waitFor(() => expect(screen.queryAllByRole('option')).toHaveLength(0))
+      await user.click(screen.getByRole('button', { name: /Apple/ }))
+
+      expect(await screen.findByRole('option', { name: /Apple/, checked: true }))
+        .toBeInTheDocument()
+      expect(screen.getByRole('option', { name: /Banana/ })).toHaveAttribute('aria-checked', 'false')
     })
   })
 
@@ -292,7 +467,6 @@ describe('ComboBox', () => {
       )
 
       await user.click(screen.getByRole('button', { name: /Cherry/ }))
-      // Wait for items to render, then check the first list item is Cherry.
       const cherryItem = await screen.findByText('Cherry', { selector: '[cmdk-item] *, [cmdk-item]' })
       const allItems = Array.from(document.querySelectorAll('[cmdk-item]'))
       expect(allItems[0].textContent).toContain('Cherry')
@@ -332,9 +506,7 @@ describe('ComboBox', () => {
       await user.click(screen.getByRole('button', { name: /pick/ }))
       await screen.findByText('Apple')
 
-      // Escape inside the popover content closes it.
       const cmd = document.querySelector('[cmdk-root]')!
-      const { fireEvent } = await import('@testing-library/react')
       fireEvent.keyDown(cmd, { key: 'Escape' })
 
       await waitFor(() => {
@@ -355,9 +527,7 @@ describe('ComboBox', () => {
 
       const trigger = screen.getByRole('button', { name: /pick/ })
       trigger.focus()
-      // Space toggles popover via the trigger; the handler stops propagation.
       await user.keyboard(' ')
-      // The popover opens (Base UI handles Space → click → toggle).
       expect(await screen.findByText('Apple')).toBeInTheDocument()
     })
 
@@ -391,7 +561,6 @@ describe('ComboBox', () => {
 
       const trigger = screen.getByRole('button', { name: /pick/ })
       trigger.focus()
-      // Tab is neither Enter nor Space — exercises the false branch on line 161.
       await user.keyboard('{Tab}')
       expect(document.activeElement).not.toBe(trigger)
     })
@@ -406,7 +575,6 @@ describe('ComboBox', () => {
       )
 
       const trigger = screen.getByRole('button')
-      // placeholder undefined → renders the `placeholder || ''` fallback (empty text)
       expect(trigger).toBeInTheDocument()
     })
 
@@ -426,8 +594,6 @@ describe('ComboBox', () => {
     })
 
     it('sorts selected options first then by label when sortOrder is provided', async () => {
-      // Larger list with selected items scattered so the comparator is forced to
-      // hit both (aSelected && !bSelected) and (!aSelected && bSelected) branches.
       const user = userEvent.setup({ pointerEventsCheck: 0 })
       const many = [
         { value: 'apricot', label: 'Apricot' },
@@ -453,7 +619,6 @@ describe('ComboBox', () => {
       await screen.findByText('Apricot')
 
       const items = Array.from(document.querySelectorAll('[cmdk-item]'))
-      // Selected first (alphabetical within group), then unselected (alphabetical).
       expect(items[0].textContent).toContain('Banana')
       expect(items[1].textContent).toContain('Date')
     })
@@ -483,12 +648,10 @@ describe('ComboBox', () => {
       await user.click(input)
       await user.keyboard('ab')
 
-      // Wait for debounce + fetch + state update
       await waitFor(() => {
         expect(fetchFn).toHaveBeenCalled()
       }, { timeout: 2000 })
 
-      // Argument is the typed string
       expect(fetchFn.mock.calls.at(-1)?.[0]).toBe('ab')
     })
   })
@@ -543,6 +706,50 @@ describe('ComboBox', () => {
       expect(screen.getByText('choose-something')).toBeInTheDocument()
     })
 
+    it('lets a long label truncate in the drawer trigger, with the full text on hover', () => {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        writable: true,
+        value: 500
+      })
+      const longLabel = 'Centralförbundet för alkohol- och narkotikaupplysning (CAN)'
+
+      render(
+        <ComboBox
+          options={[{ value: 'can', label: longLabel }]}
+          selectedOptions={[{ value: 'can', label: longLabel }]}
+          onSelect={() => {}}
+          className='extra-class'
+        />
+      )
+
+      const trigger = screen.getByRole('button', { name: longLabel })
+      expect(trigger).toHaveClass('max-w-full', 'min-w-0', 'extra-class')
+
+      const label = screen.getByText(longLabel)
+      expect(label).toHaveClass('truncate')
+      expect(label).toHaveAttribute('title', longLabel)
+    })
+
+    it('shows the full drawer placeholder on hover', () => {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        writable: true,
+        value: 500
+      })
+
+      render(
+        <ComboBox
+          options={options}
+          selectedOptions={[]}
+          onSelect={() => {}}
+          placeholder='choose-something'
+        />
+      )
+
+      expect(screen.getByText('choose-something')).toHaveAttribute('title', 'choose-something')
+    })
+
     it('wires fetchAsyncData through to the drawer-branch ComboBoxList', async () => {
       Object.defineProperty(window, 'innerWidth', {
         configurable: true,
@@ -563,8 +770,6 @@ describe('ComboBox', () => {
       )
 
       await user.click(screen.getByRole('button', { name: /pick/ }))
-      // The list mounted inside the drawer — verifies the `fetch ? fetchAsyncData : undefined`
-      // branch evaluated truthy on the mobile path.
       expect(await screen.findByRole('combobox')).toBeInTheDocument()
     })
 
@@ -642,6 +847,104 @@ describe('ComboBox', () => {
       const list = await screen.findByRole('listbox')
       expect(list).toHaveClass('max-h-[300px]')
       expect(list.closest('.max-h-\\[calc\\(100dvh-6rem\\)\\]')).toBeNull()
+    })
+  })
+
+  describe('disabled', () => {
+    it('disables the popover trigger and keeps the selected value on screen', async () => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 })
+      render(
+        <ComboBox
+          disabled
+          options={options}
+          selectedOptions={[{ value: 'apple', label: 'Apple' }]}
+          onSelect={() => {}}
+          placeholder='pick'
+        />
+      )
+
+      const trigger = screen.getByRole('button', { name: /apple/i })
+      expect(trigger).toBeDisabled()
+
+      await user.click(trigger)
+
+      expect(screen.queryByText('Banana')).toBeNull()
+    })
+
+    it('disables the drawer trigger on narrow viewports', () => {
+      const originalInnerWidth = window.innerWidth
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        writable: true,
+        value: 500
+      })
+
+      try {
+        render(
+          <ComboBox
+            disabled
+            options={options}
+            selectedOptions={[]}
+            onSelect={() => {}}
+            placeholder='pick'
+          />
+        )
+
+        expect(screen.getByRole('button', { name: /pick/ })).toBeDisabled()
+      } finally {
+        Object.defineProperty(window, 'innerWidth', {
+          configurable: true,
+          writable: true,
+          value: originalInnerWidth
+        })
+      }
+    })
+
+    it('stays shut when the disabled trigger is driven from the keyboard', () => {
+      const onOpenChange = vi.fn()
+      render(
+        <ComboBox
+          disabled
+          options={options}
+          selectedOptions={[]}
+          onSelect={() => {}}
+          onOpenChange={onOpenChange}
+          placeholder='pick'
+        />
+      )
+
+      const trigger = screen.getByRole('button', { name: /pick/ })
+      fireEvent.keyDown(trigger, { key: 'Enter' })
+      fireEvent.keyUp(trigger, { key: 'Enter' })
+      fireEvent.keyDown(trigger, { key: ' ' })
+      fireEvent.keyUp(trigger, { key: ' ' })
+      fireEvent.click(trigger)
+
+      expect(onOpenChange).not.toHaveBeenCalled()
+      expect(screen.queryByText('Apple')).toBeNull()
+    })
+
+    it('closes a list that was open when it became disabled', async () => {
+      const onSelect = vi.fn()
+      const onOpenChange = vi.fn()
+      const user = userEvent.setup({ pointerEventsCheck: 0 })
+      const props = {
+        options,
+        selectedOptions: [],
+        onSelect,
+        onOpenChange,
+        placeholder: 'pick'
+      }
+      const { rerender } = render(<ComboBox {...props} />)
+
+      await user.click(screen.getByRole('button', { name: /pick/ }))
+      expect(await screen.findByText('Banana')).toBeInTheDocument()
+
+      rerender(<ComboBox {...props} disabled />)
+
+      await waitFor(() => expect(screen.queryByText('Banana')).toBeNull())
+      expect(onSelect).not.toHaveBeenCalled()
+      expect(onOpenChange).toHaveBeenLastCalledWith(false)
     })
   })
 })

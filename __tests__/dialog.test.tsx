@@ -71,9 +71,7 @@ describe('Dialog', () => {
   })
 
   describe('regression: reopen after Escape (#3)', () => {
-    // Locks: Base UI's modal cleanup (aria-hidden on siblings, focus restore)
-    // must complete on Escape so a subsequent open works without a page reload.
-    it('can be reopened after closing with Escape', async () => {
+    it('can be reopened after Escape, with aria-hidden and focus cleaned up', async () => {
       const user = userEvent.setup({ pointerEventsCheck: 0 })
       render(<ControlledDialog />)
 
@@ -124,11 +122,9 @@ describe('Dialog', () => {
       const body = await screen.findByText('body')
       const popup = body.closest('[role=dialog]')!
 
-      // Fire both branches: 'a' (non-Escape, true branch) and 'Escape' (false branch).
       fireEvent.keyDown(popup, { key: 'a' })
       fireEvent.keyDown(popup, { key: 'Escape' })
 
-      // onKeyDown is invoked for both — exercising the forwarding line.
       expect(onKeyDown).toHaveBeenCalledTimes(2)
       const keys = onKeyDown.mock.calls.map((c) => (c[0] as ReactKeyboardEvent).key)
       expect(keys).toEqual(['a', 'Escape'])

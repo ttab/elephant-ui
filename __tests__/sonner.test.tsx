@@ -11,7 +11,6 @@ describe('Toaster (sonner)', () => {
 
   it('renders a sonner section element', () => {
     const { container } = render(<Toaster />)
-    // Sonner mounts a section with aria-label="Notifications".
     const section = container.ownerDocument.querySelector('section[aria-label]')
     expect(section).not.toBeNull()
   })

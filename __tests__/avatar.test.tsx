@@ -14,7 +14,7 @@ describe('Avatar', () => {
     expect(screen.getByText('JD')).toBeInTheDocument()
   })
 
-  it('renders the image element when src is provided', () => {
+  it('renders with src, showing image or fallback depending on load state', () => {
     const { container } = render(
       <Avatar>
         <AvatarImage src='https://example.com/x.png' alt='user' />
@@ -22,9 +22,6 @@ describe('Avatar', () => {
       </Avatar>
     )
 
-    // Base UI Avatar.Image shows depending on load state; the fallback is
-    // always present in the React tree, so we assert at least one of these
-    // renders.
     expect(container.firstChild).not.toBeNull()
   })
 

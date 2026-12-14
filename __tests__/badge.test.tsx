@@ -16,7 +16,6 @@ describe('Badge', () => {
 
   it('applies a default variant class', () => {
     render(<Badge>new</Badge>)
-    // Default variant produces a bg-primary class.
     expect(screen.getByText('new').className).toMatch(/bg-primary/)
   })
 

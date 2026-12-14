@@ -29,10 +29,8 @@ describe('ButtonGroup', () => {
       </ButtonGroup>
     )
 
-    // Default cva variant produces the horizontal layout class on the group.
     const group = screen.getByRole('group')
     expect(group.className).toMatch(/flex/)
-    // Vertical applies flex-col; default (horizontal) does not.
     expect(group.className).not.toMatch(/flex-col/)
   })
 
@@ -68,7 +66,6 @@ describe('ButtonGroup', () => {
     })
 
     it('regression: render prop substitution works on ButtonGroupText', () => {
-      // Locks the asChild → render prop migration for ButtonGroupText.
       render(
         <ButtonGroup>
           <ButtonGroupText render={<a href='/x'>link</a>}>x</ButtonGroupText>
@@ -91,7 +88,6 @@ describe('ButtonGroup', () => {
         </ButtonGroup>
       )
 
-      // ButtonGroupSeparator defaults to orientation='vertical'.
       const sep = container.querySelector('[data-slot=button-group-separator]')
       expect(sep).not.toBeNull()
       expect(sep).toHaveAttribute('data-orientation', 'vertical')

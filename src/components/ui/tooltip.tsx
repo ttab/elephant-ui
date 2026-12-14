@@ -9,6 +9,10 @@ interface TooltipProps extends React.PropsWithChildren {
   content: React.ReactNode
   defaultOpen?: boolean
   open?: boolean
+  // Shows nothing on hover, keeping the trigger mounted so it can be turned back on in place.
+  disabled?: boolean
+  // The trigger is a span around the children, so a layout meant for them has to reach it.
+  triggerClassName?: string
 }
 
 const TooltipContent = React.forwardRef<
@@ -31,10 +35,12 @@ const TooltipContent = React.forwardRef<
 ))
 TooltipContent.displayName = 'TooltipContent'
 
-const Tooltip = ({ content, children, defaultOpen, open }: TooltipProps): React.JSX.Element => (
+const Tooltip = ({
+  content, children, defaultOpen, open, disabled, triggerClassName
+}: TooltipProps): React.JSX.Element => (
   <TooltipPrimitive.Provider>
-    <TooltipPrimitive.Root defaultOpen={defaultOpen} open={open}>
-      <TooltipPrimitive.Trigger render={<span>{children}</span>} />
+    <TooltipPrimitive.Root defaultOpen={defaultOpen} open={open} disabled={disabled}>
+      <TooltipPrimitive.Trigger render={<span className={triggerClassName}>{children}</span>} />
       <TooltipPrimitive.Portal>
         <TooltipContent>
           {content}

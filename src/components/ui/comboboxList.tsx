@@ -115,6 +115,7 @@ export function ComboBoxList({
           {options.map((option) => (
             <CommandItem
               className='group/checkbox'
+              aria-checked={selectedOptions.some((o) => o.value === option.value)}
               key={option.value}
               value={option.value}
               keywords={[option.label, option.value]}

@@ -7,6 +7,18 @@ body {
   position: relative;
 }
 
+/* What the bottom of the page keeps clear of: the home indicator, and in the iOS app its floating
+   controls. Nothing while the on-screen keyboard covers them; data-keyboard on the root says so. */
+:root {
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* The app's height: the visible area, which an on-screen keyboard shrinks (set by the app). */
+  --app-height: 100dvh;
+}
+
+:root[data-keyboard] {
+  --safe-bottom: 0px;
+}
+
 @utility container {
   padding-inline: 2rem;
   margin-inline: auto;

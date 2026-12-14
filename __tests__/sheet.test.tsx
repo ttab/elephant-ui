@@ -131,7 +131,6 @@ describe('Sheet', () => {
       const body = await screen.findByText('body')
       const popup = body.closest('[role=dialog]')!
 
-      // `?.length` evaluates to 0 → falsy → no inner loop.
       fireEvent.keyDown(popup, { key: 'a' })
       expect(popup).toBeInTheDocument()
     })
@@ -153,8 +152,6 @@ describe('Sheet', () => {
       const body = await screen.findByText('body')
       const popup = body.closest('[role=dialog]')!
 
-      // Fire one key NOT in allow list (true branch in `key !== 'Enter'`) and one
-      // that IS (false branch). Both keys forward through onKeyDown.
       fireEvent.keyDown(popup, { key: 'a' })
       fireEvent.keyDown(popup, { key: 'Enter' })
 
@@ -165,9 +162,6 @@ describe('Sheet', () => {
   })
 
   describe('regression: reopen after Escape (#6)', () => {
-    // Locks: Sheet (built on Base UI Dialog) must clean up modal state on
-    // Escape so a subsequent open works. The migration hit a leak where the
-    // sheet couldn't be reopened without a page refresh.
     it('can be reopened after closing with Escape', async () => {
       const user = userEvent.setup({ pointerEventsCheck: 0 })
       render(<ControlledSheet />)

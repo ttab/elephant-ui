@@ -1,5 +1,42 @@
 # @ttab/elephant-ui
 
+## 2.2.0
+
+### Minor Changes
+
+- `ComboBox` takes a `keepOnReselect` prop for a field that must hold a value.
+  With it set, selecting the current option again leaves it selected instead of
+  unticking it, and `onSelect` still fires so the caller can repair its own state.
+  Options now carry `aria-checked`, so whether one is selected can be read
+  without looking at the tick icon.
+
+- `ComboBox`'s `onSelect` may return `false` to say the pick was not applied. The list then keeps
+  the selection it had instead of showing the pick, which nothing upstream would otherwise undo:
+  a refused write changes no state, so the caller never re-renders with the old selection.
+  Returning nothing, or anything other than `false`, behaves as before.
+
+- `Tooltip` takes `disabled`. A disabled tooltip shows nothing on hover but keeps its trigger and
+  children mounted, so a caller can switch a hint on and off without remounting what it wraps.
+
+  `Tooltip` takes `triggerClassName`, applied to the span it wraps its children in, so a layout
+  meant for the children (a stretched button in a stacked footer) can reach that span.
+
+### Patch Changes
+
+- A long label in ComboBox's trigger no longer widens the container it sits in, on desktop or in the
+  narrow-screen drawer. The trigger can shrink to the room it is given, the selected label or
+  placeholder truncates with an ellipsis, and the full text shows in a native tooltip on hover. The
+  drawer trigger now also takes the `className` prop, as the desktop trigger already did.
+
+- Adds a `disabled` prop to ComboBox, so a caller that may not write can show the selected
+  value without offering to change it. The trigger button is disabled on both the popover and
+  the drawer branch, the open handler refuses a programmatic open, and a list that was already
+  open closes rather than going on taking selections. Select closes an open popup the same way
+  when it becomes disabled.
+
+- A Select whose value leaves its item list passes an empty string to `onValueChange`. It passed
+  the string "null", which consumers stored and showed as a chosen value.
+
 ## 2.1.1
 
 ### Patch Changes

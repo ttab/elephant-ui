@@ -19,7 +19,6 @@ describe('Skeleton', () => {
   it('applies animation class by default', () => {
     const { container } = render(<Skeleton />)
     const el = container.firstChild as HTMLElement
-    // shadcn skeleton uses `animate-pulse` for the loading shimmer.
     expect(el.className).toMatch(/animate-pulse/)
   })
 })
